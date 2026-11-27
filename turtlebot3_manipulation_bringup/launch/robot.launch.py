@@ -31,7 +31,10 @@ def start(context):
     nodes = [
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[clock, {'robot_description': ParameterValue(model, value_type=str)}]),
-        Node(package='controller_manager', executable='ros2_control_node', parameters=[clock, config]),
+        # On the real robot, shutdown folds the arm (about 5 s) before releasing torque. Give it time
+        # before launch escalates Ctrl+C to SIGTERM/SIGKILL.
+        Node(package='controller_manager', executable='ros2_control_node', parameters=[clock, config],
+             sigterm_timeout='20', sigkill_timeout='10'),
     ]
     if mode == 'hardware':
         controllers.append('imu_broadcaster')

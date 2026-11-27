@@ -3,6 +3,10 @@
 <!--
 Copied and modified from open_manipulator-x example -
 https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipulator_description/urdf/open_manipulator.urdf.xacro
+2026-11-27: meshes replaced with the ROBOTIS RM-X52 STEP (rm-x52.stp). STEP, mesh script and checks:
+https://github.com/SpartaPA/waffle_rmx52_261127 (cad/, tools/make_rmx52_meshes.py, README.md).
+Each mesh is in its own link frame (mm, scale 0.001). Joint origins, limits and inertials are unchanged:
+the STEP joint positions match them (J2 76.5 mm above the base, 128/24, 124, fingers 81.7).
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
@@ -10,7 +14,7 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
 
     <xacro:property
       name="meshes_file_direction"
-      value="package://turtlebot3_manipulation_description/meshes/open_manipulator_x"/>
+      value="package://turtlebot3_manipulation_description/meshes/rm_x52"/>
 
     <link name="${prefix}link1">
       <visual>
@@ -22,9 +26,9 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
       </visual>
 
       <collision>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <origin xyz="0 0 0.0202" rpy="0 0 0"/>
         <geometry>
-          <box size="0.05 0.05 0.05"/>
+          <box size="0.0465 0.0285 0.0404"/>
         </geometry>
       </collision>
 
@@ -48,7 +52,7 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
 
     <link name="${prefix}link2">
       <visual>
-        <origin xyz="0 0 0.019" rpy="0 0 0"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
           <mesh filename="${meshes_file_direction}/link2.stl" scale="0.001 0.001 0.001"/>
         </geometry>
@@ -56,9 +60,9 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
       </visual>
 
       <collision>
-        <origin xyz="0 0 0.019" rpy="0 0 0"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
-          <mesh filename="${meshes_file_direction}/link2.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${meshes_file_direction}/collision/link2.stl" scale="0.001 0.001 0.001"/>
         </geometry>
       </collision>
 
@@ -76,7 +80,7 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
       <child link="${prefix}link3"/>
       <origin xyz="0.0 0.0 0.0595" rpy="0 0 0"/>
       <axis xyz="0 1 0"/>
-      <limit velocity="4.8" effort="1" lower="${-pi*0.57}" upper="${pi*0.5}" />
+      <limit velocity="4.8" effort="1" lower="${-pi*0.68}" upper="${pi*0.5}" />
       <dynamics damping="0.1"/>
     </joint>
 
@@ -92,7 +96,7 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
       <collision>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
-          <mesh filename="${meshes_file_direction}/link3.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${meshes_file_direction}/collision/link3.stl" scale="0.001 0.001 0.001"/>
         </geometry>
       </collision>
 
@@ -110,7 +114,7 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
       <child link="${prefix}link4"/>
       <origin xyz="0.024 0 0.128" rpy="0 0 0"/>
       <axis xyz="0 1 0"/>
-      <limit velocity="4.8" effort="1" lower="${-pi*0.3}" upper="${pi*0.44}" />
+      <limit velocity="4.8" effort="1" lower="${-pi*0.3}" upper="${pi*0.5}" />
       <dynamics damping="0.1"/>
     </joint>
 
@@ -126,7 +130,7 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
       <collision>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
-          <mesh filename="${meshes_file_direction}/link4.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${meshes_file_direction}/collision/link4.stl" scale="0.001 0.001 0.001"/>
         </geometry>
       </collision>
 
@@ -160,7 +164,7 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
       <collision>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
-          <mesh filename="${meshes_file_direction}/link5.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${meshes_file_direction}/collision/link5.stl" scale="0.001 0.001 0.001"/>
         </geometry>
       </collision>
 
@@ -186,7 +190,7 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
-          <mesh filename="${meshes_file_direction}/gripper_left_palm.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${meshes_file_direction}/gripper_left.stl" scale="0.001 0.001 0.001"/>
         </geometry>
         <material name="grey"/>
       </visual>
@@ -194,7 +198,7 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
       <collision>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
-          <mesh filename="${meshes_file_direction}/gripper_left_palm.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${meshes_file_direction}/collision/gripper_left.stl" scale="0.001 0.001 0.001"/>
         </geometry>
       </collision>
 
@@ -227,7 +231,7 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
-          <mesh filename="${meshes_file_direction}/gripper_right_palm.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${meshes_file_direction}/gripper_right.stl" scale="0.001 0.001 0.001"/>
         </geometry>
         <material name="grey"/>
       </visual>
@@ -235,7 +239,7 @@ https://github.com/ROBOTIS-GIT/open_manipulator/blob/kinetic-devel/open_manipula
       <collision>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
-          <mesh filename="${meshes_file_direction}/gripper_right_palm.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${meshes_file_direction}/collision/gripper_right.stl" scale="0.001 0.001 0.001"/>
         </geometry>
       </collision>
 

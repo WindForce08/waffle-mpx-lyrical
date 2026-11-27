@@ -62,6 +62,8 @@ ros2 launch turtlebot3_manipulation_bringup robot.launch.py mode:=hardware \
   opencr_port:=/dev/ttyACM0 lidar_port:=/dev/ttyUSB0
 ```
 
+토크 없이 접혀 내려앉은 자세에서 그대로 시작합니다. 하드웨어가 활성화되면 팔이 약 2초 동안 MoveIt `home` 자세로 이동한 뒤 컨트롤러가 켜집니다. Ctrl+C로 종료하면 `home`을 거쳐 접힌 자세 바로 위까지 이동하고 토크를 끕니다. 두 자세는 `ros2_control/turtlebot3_manipulation_system.ros2_control.xacro`의 `arm_ready_positions`, `arm_rest_positions`이며, 값을 지우면 이동 없이 예전처럼 동작합니다. 팔을 낮게 앞으로 뻗은 상태라면 종료 전에 들어 올립니다.
+
 `camera_mount_xyz:="0.1061547 0 0.065"`와 `camera_mount_rpy:="0 0 0"`가 기본값입니다. 실기에서는 RealSense 드라이버가 카메라 내부 보정 TF를 발행합니다. 시뮬레이션은 URDF의 공칭 광학 프레임을 사용합니다.
 
 ## 주행과 조작
@@ -77,7 +79,7 @@ ros2 launch turtlebot3_manipulation_bringup robot.launch.py mode:=hardware \
 | 저장된 지도로 Nav2 시작 | `ros2 launch turtlebot3_manipulation_bringup navigation.launch.py map:="$HOME/waffle_map.yaml"` |
 | NVIDIA GPU에서 컬러→흑백 변환 | `ros2 launch turtlebot3_manipulation_bringup isaac_ros.launch.py` |
 
-텔레옵은 W/S로 전후진, A/D로 회전합니다. 스페이스로 정지합니다. 1–4로 팔 관절, 5로 그리퍼를 선택한 뒤 +/−로 움직입니다. 바퀴 명령 타임아웃은 0.5초입니다. 팔은 현재 관절 피드백을 기준으로 한 스텝씩 이동합니다. MoveIt RViz에서는 arm 또는 gripper 그룹을 선택하고 **Plan & Execute**를 누릅니다.
+텔레옵은 W/S로 전후진, A/D로 회전합니다. 스페이스로 정지합니다. 1–4로 팔 관절, 5로 그리퍼를 선택한 뒤 +/−로 움직입니다. 바퀴 명령 타임아웃은 0.5초입니다. 팔은 마지막으로 보낸 목표를 기준으로 한 스텝씩 이동하므로 중력으로 처진 만큼 누적해 내려가지 않습니다. 관절 2–4는 +가 앞·아래, −가 위쪽입니다. MoveIt RViz에서는 arm 또는 gripper 그룹을 선택하고 **Plan & Execute**를 누릅니다.
 
 매핑 종료 후 Cartographer를 끄고 Nav2를 시작합니다. RViz에 `nav2_bringup/rviz/nav2_default_view.rviz`를 열고 **2D Pose Estimate**로 현재 위치를 지정한 뒤 **Nav2 Goal**을 보냅니다. Nav2 footprint는 팔을 접고 주행하는 조건입니다. 팔을 뻗은 채 이동하려면 그 자세의 점유 영역을 costmap footprint에 반영해야 합니다.
 

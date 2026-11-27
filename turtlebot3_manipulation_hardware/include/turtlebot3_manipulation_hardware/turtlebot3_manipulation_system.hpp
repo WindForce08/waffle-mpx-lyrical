@@ -18,6 +18,7 @@
 #define TURTLEBOT3_MANIPULATION_HARDWARE__TURTLEBOT3_MANIPULATION_SYSTEM_HPP_
 
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -75,6 +76,8 @@ public:
     const rclcpp::Time & time, const rclcpp::Duration & period) override;
 
 private:
+  bool move_arm(const std::vector<double> & goal);
+
   uint8_t id_;
   std::string usb_port_;
   uint32_t baud_rate_;
@@ -88,6 +91,16 @@ private:
   int32_t gripper_velocity_;
 
   std::unique_ptr<OpenCR> opencr_;
+  // Held while activation or deactivation moves the arm; read()/write() skip their cycle meanwhile.
+  std::mutex io_mutex_;
+
+  // Optional arm poses [rad]: moved to after activation, and folded to before torque off.
+  std::vector<double> arm_ready_positions_;
+  std::vector<double> arm_rest_positions_;
+
+  // Both wheel motors turn opposite to their commands (the Drive Mode reverse bit sits on the left
+  // motor instead of the right). Wheel commands and encoder feedback are negated to compensate.
+  bool wheels_reversed_{false};
 
   std::vector<double> dxl_wheel_commands_;
   std::vector<double> dxl_joint_commands_;
