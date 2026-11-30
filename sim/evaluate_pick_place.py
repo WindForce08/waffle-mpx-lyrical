@@ -14,6 +14,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('scene', type=Path)
 parser.add_argument('checkpoint', type=Path)
 parser.add_argument('output', type=Path)
+parser.add_argument('--varied-poses', action='store_true',
+                    help='Sample arm start angles and tabletop positions independently of the controller')
 parser.add_argument('--layouts', type=int, default=4)
 parser.add_argument('--decisions', type=int, default=48)
 parser.add_argument('--seed', type=int, default=41)
@@ -21,8 +23,17 @@ parser.add_argument('--controller', choices=['vla','teacher','color','baseline']
 parser.add_argument('--parent-vla',type=Path,help='Original HF VLA checkpoint used by the color adapter')
 parser.add_argument('--target', choices=['red','blue'], help='Run only the requested cube color')
 parser.add_argument('--show', action='store_true', help='Open the Isaac Sim viewport')
+parser.add_argument('--capture-rgbd', action='store_true', help='Save the starting aligned depth and optical-to-world calibration for the grounding lab')
 parser.add_argument('--record-frames', action='store_true', help='Save the RGB frame at each policy step')
+parser.add_argument('--free-instruction', help='Use a live instruction and observation loop on this scene')
+parser.add_argument('--occupied-goal', action='store_true', help='Start with the blue cube on the goal in free-instruction mode')
+parser.add_argument('--mirror-layout', action='store_true', help='Reflect free-instruction cube positions around y=0.010 m')
+parser.add_argument('--turns', type=int, default=8)
 args = parser.parse_args()
+if args.varied_poses and args.free_instruction:
+    parser.error('--varied-poses is for trajectory training and evaluation')
+if args.free_instruction and (args.controller != 'color' or not 1 <= args.turns <= 32):
+    parser.error('Free instructions require the color controller and 1 to 32 turns')
 if args.controller == 'color' and args.parent_vla is None:
     parser.error('--controller color requires --parent-vla')
 if min(args.layouts, args.decisions) < 1:
@@ -83,7 +94,10 @@ def layouts():
         y = rng.uniform(.020, .026) if args.controller == "vla" else rng.uniform(.032,.037)
         sign = 1 if index % 2 else -1
         xs = rng.uniform(.202,.221,2)
-        if args.controller == 'teacher':
+        if args.varied_poses:
+            y = rng.uniform(.028,.041)
+            xs = rng.uniform(.204,.226,2)
+        elif args.controller == 'teacher':
             xs = rng.uniform(.202,.211,2) + rng.integers(0,2,2)*.017
         elif args.controller in ('color','baseline'):
             xs = rng.uniform(.213,.217,2)
@@ -96,14 +110,17 @@ def inspect_pose(cubes, fingers):
     return {c: position(b) for c, b in cubes.items()}, fingertips(fingers)
 
 
-def predict(worker, frame_path, state, instruction):
-    observation = dict(rgb=str(frame_path), state=state, instruction=instruction)
+def predict(worker, frame_path, state, instruction, continuous=False):
+    observation = dict(rgb=str(frame_path), state=state, instruction=instruction, continuous=continuous)
     worker.stdin.write(json.dumps(observation)+'\n')
     worker.stdin.flush()
     response = worker.stdout.readline()
     if not response:
         raise RuntimeError('Policy process exited before returning an action')
-    return np.array(json.loads(response))
+    result = json.loads(response)
+    if isinstance(result, dict) and "error" in result:
+        raise ValueError(result["error"])
+    return np.array(result)
 
 
 def run(worker):
@@ -150,6 +167,9 @@ def run(worker):
     product = rep.create.render_product(str(camera.GetPath()), (640,480))
     rgb = rep.AnnotatorRegistry.get_annotator('rgb')
     rgb.attach(product)
+    if args.capture_rgbd:
+        depth = rep.AnnotatorRegistry.get_annotator('distance_to_image_plane')
+        depth.attach(product)
     clock = omni.timeline.get_timeline_interface()
     clock.set_target_framerate(60)
     clock.play()
@@ -177,7 +197,23 @@ def run(worker):
     results = []
     if worker and json.loads(worker.stdout.readline()) != {'ready': True}:
         raise RuntimeError('Could not initialize policy')
+    if args.free_instruction:
+        from instruction_loop import run_instruction
+        for color, xyz in next(layouts()).items():
+            if args.mirror_layout:
+                xyz[1] = .020 - xyz[1]
+            if args.occupied_goal and color == 'blue':
+                xyz[:2] = GOAL
+                xyz[2] += .001
+            cubes[color].set_world_poses(xyz.tolist(), [1.,0.,0.,0.])
+            cubes[color].set_velocities([0.]*3,[0.]*3)
+        advance(.5)
+        run_instruction(args, body, rgb, cubes, controls, wheels, advance, worker, predict, GOAL)
+        return
+    pose_rng = np.random.default_rng(np.random.SeedSequence([args.seed, 1]))
     for layout, starts in enumerate(layouts()):
+        pose = (pose_rng.uniform([-.38,-.18,-.16,-.20,.002], [.38,.28,.20,.24,.012])
+                if args.varied_poses else np.zeros(5))
         for selected in ([args.target] if args.target else COLORS):
             other = next(c for c in COLORS if c != selected)
             trial = args.output / f'{layout:02d}-{selected}'
@@ -186,12 +222,18 @@ def run(worker):
             body.set_velocities([0.]*3,[0.]*3)
             body.set_dof_positions(home)
             body.set_dof_velocities(home)
-            body.set_dof_position_targets([0.]*5,dof_indices=controls)
+            if args.varied_poses:
+                body.set_dof_positions(pose.tolist(),dof_indices=controls)
+                right = body.get_dof_indices('gripper_right_joint')
+                body.set_dof_positions([pose[-1]],dof_indices=right)
+                body.set_dof_position_targets([pose[-1]],dof_indices=right)
+            body.set_dof_position_targets(pose.tolist(),dof_indices=controls)
             body.set_dof_velocity_targets([0.,0.],dof_indices=wheels)
             for c,b in cubes.items():
                 b.set_world_poses(starts[c].tolist(), [1.,0.,0.,0.])
                 b.set_velocities([0.]*3,[0.]*3)
             advance(.5)
+            start_joints = body.get_dof_positions(dof_indices=controls).numpy()[0].tolist()
             initial, _ = inspect_pose(cubes, fingers)
             if any(np.linalg.norm(initial[c] - starts[c])>.008 for c in COLORS):
                 raise RuntimeError('Cube did not settle on its intended start')
@@ -236,6 +278,13 @@ def run(worker):
                         image.save(trial/f'step-{step:02d}.jpg')
                     if step == 0:
                         image.save(trial/'start.png')
+                        if args.capture_rgbd:
+                            cam = UsdGeom.Camera(camera)
+                            fx = 640 * cam.GetFocalLengthAttr().Get() / cam.GetHorizontalApertureAttr().Get()
+                            # USD matrix uses row vectors; optical Y and Z oppose USD camera Y and Z.
+                            transform = np.array(UsdGeom.XformCache().GetLocalToWorldTransform(camera)).T @ np.diag([1,-1,-1,1])
+                            np.savez_compressed(trial/'rgbd.npz', depth_m=np.asarray(depth.get_data()),
+                                                optical_to_world=transform, intrinsics=[fx,fx,320.,240.])
                         r,g,b = np.moveaxis(np.asarray(image, dtype=float),-1,0)
                         masks = [(r > 1.4*g) & (r > 1.4*b) & (r>40),
                                  (b > 1.4*r) & (b > 1.4*g) & (b>40),
@@ -273,7 +322,7 @@ def run(worker):
             final, _ = inspect_pose(cubes, fingers)
             Image.fromarray(np.asarray(rgb.get_data())[:,:,:3]).save(trial/'end.png')
             result = dict(layout=layout, instruction=instruction, selected=selected,
-                          initial={c:v.tolist() for c,v in initial.items()}, goal=GOAL.tolist(),
+                          start_joints=start_joints, initial={c:v.tolist() for c,v in initial.items()}, goal=GOAL.tolist(),
                           final={c:v.tolist() for c,v in final.items()}, max_lift_m=max_lift,
                           picked=held[selected], wrong_pick=held[other], stable_s=stable,
                           success=bool(stable>=.499 and not held[other]))
@@ -301,6 +350,8 @@ try:
         command = [python,str(root/'learning/pick_place_worker.py'),str(args.checkpoint.resolve())]
         if args.controller == 'color':
             command.append(str(args.parent_vla.resolve()))
+            if args.free_instruction:
+                command.append("--adaptive")
         with subprocess.Popen(command,
                               stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,env=env) as worker:
             try:
