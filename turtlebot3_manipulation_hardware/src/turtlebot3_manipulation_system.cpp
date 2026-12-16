@@ -19,6 +19,9 @@
 #include <chrono>
 #include <cmath>
 #include <memory>
+#include <sstream>
+#include <string>
+#include <thread>
 #include <vector>
 
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
@@ -58,6 +61,20 @@ hardware_interface::CallbackReturn TurtleBot3ManipulationSystemHardware::on_init
 
   gripper_acceleration_ = stoi(info_.hardware_parameters["dxl_gripper_profile_acceleration"]);
   gripper_velocity_ = stoi(info_.hardware_parameters["dxl_gripper_profile_velocity"]);
+
+  startup_pose_.clear();
+  const auto pose_param = info_.hardware_parameters.find("startup_pose");
+  if (pose_param != info_.hardware_parameters.end()) {
+    std::istringstream pose_stream(pose_param->second);
+    double value;
+    while (pose_stream >> value) {
+      startup_pose_.push_back(value);
+    }
+    if (!startup_pose_.empty() && startup_pose_.size() != 4) {
+      RCLCPP_WARN(logger, "startup_pose needs 4 joint values; the arm will stay where it is");
+      startup_pose_.clear();
+    }
+  }
 
   opencr_ = std::make_unique<OpenCR>(id_);
   if (opencr_->open_port(usb_port_)) {
@@ -211,10 +228,98 @@ hardware_interface::CallbackReturn TurtleBot3ManipulationSystemHardware::on_acti
   RCLCPP_INFO(logger, "Set goal current value to gripper");
   opencr_->set_gripper_current();
 
+  if (!startup_pose_.empty()) {
+    move_arm_to_startup_pose();
+  }
+
   RCLCPP_INFO(logger, "System starting");
   opencr_->play_sound(opencr::SOUND::ASCENDING);
 
   return hardware_interface::CallbackReturn::SUCCESS;
+}
+
+bool TurtleBot3ManipulationSystemHardware::move_arm_to_startup_pose()
+{
+  // The joint profile velocity is set for streamed trajectories, so one far goal would make
+  // the arm jump at nearly full speed. Stream a slow minimum-jerk path instead. Ending inside
+  // the command limits also lets arm_controller start after the unpowered arm has sagged.
+  constexpr double kAverageSpeed = 0.4;        // rad/s
+  constexpr double kMinDuration = 1.5;         // s
+  constexpr double kLimitMargin = 0.02;        // rad
+  constexpr double kReachedTolerance = 0.05;   // rad
+  constexpr auto kPeriod = std::chrono::milliseconds(20);
+
+  if (!opencr_->read_all()) {
+    RCLCPP_WARN(logger, "Can't read the arm; it stays where it is");
+    return false;
+  }
+  const auto start = opencr_->get_joint_positions();
+  std::array<double, 4> goal{};
+  double distance = 0.0;
+  for (size_t i = 0; i < goal.size(); i++) {
+    goal[i] = startup_pose_[i];
+    for (const auto & limits : info_.joints[i + 2].command_interfaces) {
+      if (limits.name != hardware_interface::HW_IF_POSITION) {
+        continue;
+      }
+      if (!limits.min.empty()) {
+        goal[i] = std::max(goal[i], std::stod(limits.min) + kLimitMargin);
+      }
+      if (!limits.max.empty()) {
+        goal[i] = std::min(goal[i], std::stod(limits.max) - kLimitMargin);
+      }
+    }
+    distance = std::max(distance, std::abs(goal[i] - start[i]));
+  }
+  const double duration = std::max(kMinDuration, distance / kAverageSpeed);
+  RCLCPP_INFO(
+    logger, "Move arm to startup pose [%.2f %.2f %.2f %.2f] in %.1f s",
+    goal[0], goal[1], goal[2], goal[3], duration);
+
+  const auto t0 = std::chrono::steady_clock::now();
+  auto next = t0;
+  double s = 0.0;
+  while (s < 1.0) {
+    next += kPeriod;
+    s = std::min(1.0, std::chrono::duration<double>(next - t0).count() / duration);
+    const double blend = s * s * s * (10.0 - 15.0 * s + 6.0 * s * s);
+    for (size_t i = 0; i < goal.size(); i++) {
+      dxl_joint_commands_[i] = start[i] + blend * (goal[i] - start[i]);
+    }
+    opencr_->send_heartbeat(heartbeat_++);
+    if (!opencr_->set_joint_positions(dxl_joint_commands_)) {
+      RCLCPP_WARN(logger, "Can't send the startup path");
+      break;
+    }
+    std::this_thread::sleep_until(next);
+  }
+
+  double error = 0.0;
+  for (int i = 0; i < 50; i++) {
+    std::this_thread::sleep_for(kPeriod);
+    opencr_->send_heartbeat(heartbeat_++);
+    if (!opencr_->read_all()) {
+      continue;
+    }
+    const auto now = opencr_->get_joint_positions();
+    error = 0.0;
+    for (size_t j = 0; j < goal.size(); j++) {
+      error = std::max(error, std::abs(now[j] - goal[j]));
+    }
+    if (error < kReachedTolerance) {
+      RCLCPP_INFO(logger, "Arm reached the startup pose");
+      return true;
+    }
+  }
+
+  // Blocked or out of reach: hold where the arm stopped instead of pushing on.
+  if (opencr_->read_all()) {
+    const auto now = opencr_->get_joint_positions();
+    std::copy_n(now.begin(), 4, dxl_joint_commands_.begin());
+    opencr_->set_joint_positions(dxl_joint_commands_);
+  }
+  RCLCPP_WARN(logger, "Arm stopped %.2f rad from the startup pose; holding where it is", error);
+  return false;
 }
 
 hardware_interface::CallbackReturn TurtleBot3ManipulationSystemHardware::on_deactivate(

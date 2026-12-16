@@ -75,6 +75,8 @@ public:
     const rclcpp::Time & time, const rclcpp::Duration & period) override;
 
 private:
+  bool move_arm_to_startup_pose();
+
   uint8_t id_;
   std::string usb_port_;
   uint32_t baud_rate_;
@@ -86,6 +88,9 @@ private:
 
   int32_t gripper_acceleration_;
   int32_t gripper_velocity_;
+
+  // joint1..joint4 [rad] reached on activation; empty keeps the arm where it is
+  std::vector<double> startup_pose_;
 
   std::unique_ptr<OpenCR> opencr_;
 

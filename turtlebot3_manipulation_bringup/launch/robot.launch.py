@@ -79,6 +79,7 @@ def start(context):
     # 제어기를 시작하고 속도 명령과 오도메트리 토픽을 같은 도메인의 Nav2가 사용하는 이름에 연결합니다.
     nodes.append(Node(package='controller_manager', executable='spawner',
                       arguments=[*controllers, '--param-file', config, '--activate-as-group', '--switch-timeout', '120',
+                                 '--service-call-timeout', '30',
                                  '--controller-ros-args',
                                  '-r /diff_drive_controller/cmd_vel:=/cmd_vel -r /diff_drive_controller/odom:=/odom -r /imu_broadcaster/imu:=/imu']))
     return nodes

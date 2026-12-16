@@ -106,6 +106,8 @@ ros2 launch turtlebot3_manipulation_bringup robot.launch.py mode:=hardware \
   opencr_port:=/dev/ttyACM0 lidar_port:=/dev/ttyUSB0
 ```
 
+실물 bringup은 토크를 켠 뒤 팔을 현재 자세에서 준비 자세(MoveIt `home`)로 평균 0.4 rad/s로 옮기고 컨트롤러를 시작합니다. 전원이 꺼진 동안 처진 팔도 관절 범위 안으로 돌아옵니다. 팔 주변을 비워 두고, 이 동작을 끄려면 [ros2_control xacro](turtlebot3_manipulation_description/ros2_control/turtlebot3_manipulation_system.ros2_control.xacro)의 `startup_pose`를 비웁니다.
+
 `camera_mount_xyz:="0.1061547 0 0.065"`와 `camera_mount_rpy:="0 0 0"`가 기본값입니다. 실기에서는 RealSense 드라이버가 카메라 내부 보정 TF를 발행합니다. 시뮬레이션은 URDF의 공칭 광학 프레임을 사용합니다.
 
 ## 주행과 조작
