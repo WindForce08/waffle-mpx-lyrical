@@ -31,7 +31,7 @@ class IdentityTest(unittest.TestCase):
     def test_bringup_and_navigation(self):
         for i in range(1, 5):
             name = f'waffle{i}'
-            expected = (name, str(50 + i))
+            expected = (name, str(66 + i))
             self.assertEqual(self.configured(name), expected)
             self.assertEqual(self.configured(WAFFLE_NAME=name), expected)
         self.assertEqual(self.configured(ROS_DOMAIN_ID='42'), ('', '42'))
@@ -40,7 +40,7 @@ class IdentityTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.configured('waffle1', WAFFLE_NAME='waffle2')
         with self.assertRaises(ValueError):
-            self.configured('waffle1', ROS_DOMAIN_ID='52')
+            self.configured('waffle1', ROS_DOMAIN_ID='68')
         with self.assertRaises(ValueError):
             self.configured(WAFFLE_NAME='waffle5')
 
@@ -94,8 +94,8 @@ class IdentityTest(unittest.TestCase):
             drive = stack.enter_context(patch.object(nav2_robot, 'Nav2Robot'))
             preflight = stack.enter_context(patch.object(fleet, 'preflight'))
             fleet.run(args, stack)
-            drive.assert_any_call('waffle4', 54, verify_identity=True)
-            drive.assert_any_call('waffle2', 52, verify_identity=True)
+            drive.assert_any_call('waffle4', 70, verify_identity=True)
+            drive.assert_any_call('waffle2', 68, verify_identity=True)
             homes = fleet.load_homes(fleet.GRAPH)
             self.assertEqual(preflight.call_args.args[1:], ([homes[3], homes[1]], False))
         self.assertEqual(self.parse().names, ['waffle1', 'waffle2'])
@@ -104,7 +104,7 @@ class IdentityTest(unittest.TestCase):
     def test_refuse_invalid_selections_and_example_motion(self):
         for flags in ('--names waffle1', '--mode nav2 --names waffle1 waffle1',
                       '--mode nav2 --names waffle5', '--mode nav2 --names waffle4 --robots 1',
-                      '--mode nav2 --names waffle2 --domains 51',
+                      '--mode nav2 --names waffle2 --domains 67',
                       '--mode nav2 --names waffle3 --enable-motion'):
             with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
                 self.parse(*flags.split())

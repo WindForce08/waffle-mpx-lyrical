@@ -2,9 +2,9 @@
 
 # 실물용 이름표입니다. 딕셔너리 컴프리헨션으로 waffle1~4를 51~54에 연결합니다.
 # 같은 네트워크에서 이 번호를 쓰는 실물 세트가 중복되지 않는지 확인하세요. 경기장 시뮬레이션은 81~84를 씁니다.
-DOMAINS = {f'waffle{i}': 50 + i for i in range(1, 5)}
+DOMAINS = {f'waffle{i}': 66 + i for i in range(1, 5)}
 # 실물 관제 노드는 한 곳에 모입니다. 로봇마다 이 값으로 바꾸면 개별 기체를 구분할 수 없습니다.
-RMF_DOMAIN = 29
+RMF_DOMAIN = 33
 
 
 # 예를 들어 waffle2가 보낼 /robot_description의 노드 이름은 waffle2_state_publisher입니다.

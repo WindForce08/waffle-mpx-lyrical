@@ -256,7 +256,7 @@ python3 view.py
 | 순서 | 작업 | 통과 기준 |
 |---|---|---|
 | ① 장비 준비 | [관제 PC와 각 Pi 설치](INSTALL.md#7-실물-장비), 팔 접기, 전원·배터리·바퀴·라이다 확인 | 드라이버를 찾고 현장에서 즉시 정지시킬 수 있음 |
-| ② 도메인 설정 | 관제 PC의 RMF는 29, Pi 1과 해당 Nav2·RViz는 51, 나머지는 52·53·54 | 각 도메인에서 자기 로봇만 보임. 모의용 `LOCALHOST` 설정 해제 |
+| ② 도메인 설정 | 관제 PC의 RMF는 33, Pi 1과 해당 Nav2·RViz는 67, 나머지는 68·69·70 | 각 도메인에서 자기 로봇만 보임. 모의용 `LOCALHOST` 설정 해제 |
 | ③ 지도 마련 | [한 대로 지도 작성·저장](../../README.md#주행과-조작) 후 Cartographer 종료. 기존 현장 지도가 있으면 동일한 YAML과 이미지 사용 | 모든 Nav2의 `map` 원점, 방향, 해상도가 일치 |
 | ④ 위치 추정 | [Pi·Nav2·RViz 실행](NAV2.md#2-각-pi와-nav2-시작) 후 RViz에서 **2D Pose Estimate** | `bt_navigator`가 active, 목표 서버 한 개, 벽과 스캔이 정렬됨 |
 | ⑤ 경로 설정 | [경로 그래프 만들기](NAV2.md#3-현장의-좌표로-경로-만들기)에서 `lab.site.yaml`의 10개 좌표 측정 | 통로 양 끝에 차체가 완전히 빠질 공간이 있고 계획 경로가 다른 쪽으로 우회하지 않음 |
@@ -279,7 +279,7 @@ python3 view.py
 ```bash
 source ~/waffle_mpx/src/tools/lyrical_env.bash
 unset ROS_AUTOMATIC_DISCOVERY_RANGE ROS_LOCALHOST_ONLY
-export ROS_DOMAIN_ID=51
+export ROS_DOMAIN_ID=67
 ros2 lifecycle get /bt_navigator
 ros2 action info /navigate_to_pose
 ros2 param get /controller_server FollowPath.vx_max
@@ -294,7 +294,7 @@ ros2 run tf2_ros tf2_echo map base_link
 
 ### 8-3. 관제 연결과 주행 승인
 
-**새 RMF용 터미널 세 개**를 열고 [실물 관제 환경 설정](NAV2.md#4-주행-없이-확인한-뒤-한-대부터-실행)을 각각 적용합니다. 세 터미널은 모두 29번 도메인입니다. 51~54번에서 실행 중인 Nav2는 그대로 둡니다.
+**새 RMF용 터미널 세 개**를 열고 [실물 관제 환경 설정](NAV2.md#4-주행-없이-확인한-뒤-한-대부터-실행)을 각각 적용합니다. 세 터미널은 모두 33번 도메인입니다. 67~70번에서 실행 중인 Nav2는 그대로 둡니다.
 
 1. **B에서 읽기 전용 확인** · `python3 fleet.py --mode nav2 --names waffle1 --graph lab.site.yaml`을 실행합니다. 목표 전송 없이 종료됩니다. `map`과 `age`를 확인합니다. 주행 허용 시 `home_error`는 0.35m 이내여야 하며, 이 수치만으로 위치가 맞다고 판단하지 않습니다.
 2. **A에서 코어 기동** · `ros2 launch "$PWD/core.launch.py"`를 실행합니다.

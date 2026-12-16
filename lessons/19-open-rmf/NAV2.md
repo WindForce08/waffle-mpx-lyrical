@@ -10,11 +10,11 @@
 
 | 대상 | 기본 ROS_DOMAIN_ID | 어디서 실행하나 |
 |---|---:|---|
-| Open-RMF 코어, 어댑터, 작업 요청 | 29 | 관제 PC |
-| waffle1 / home1 | 51 | Pi 1과 PC의 Nav2 1, RViz 1 |
-| waffle2 / home2 | 52 | Pi 2와 PC의 Nav2 2, RViz 2 |
-| waffle3 / home3 | 53 | Pi 3과 PC의 Nav2 3, RViz 3 |
-| waffle4 / home4 | 54 | Pi 4와 PC의 Nav2 4, RViz 4 |
+| Open-RMF 코어, 어댑터, 작업 요청 | 33 | 관제 PC |
+| waffle1 / home1 | 67 | Pi 1과 PC의 Nav2 1, RViz 1 |
+| waffle2 / home2 | 68 | Pi 2와 PC의 Nav2 2, RViz 2 |
+| waffle3 / home3 | 69 | Pi 3과 PC의 Nav2 3, RViz 3 |
+| waffle4 / home4 | 70 | Pi 4와 PC의 Nav2 4, RViz 4 |
 
 - [관제 PC와 Pi의 설치·빌드·확인](INSTALL.md#7-실물-장비)과 [실물 기동과 펌웨어 준비](../../README.md#실물-기동과-펌웨어)를 완료합니다. Open-RMF는 관제 PC에 설치합니다.
 - 같은 네트워크에서 다른 조와 도메인이 겹치면 먼저 네트워크를 분리합니다. 모의 실습에 쓴 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`는 **실물용 터미널에서 해제**합니다. 동일한 DDS 설정을 쓰고 모든 PC와 Pi의 시계를 동기화합니다. 인터넷으로 로봇을 제어하는 구성은 이 실습에서 다루지 않습니다.
@@ -23,7 +23,7 @@
 
 ## 2. 각 Pi와 Nav2 시작
 
-[waffle_env.bash](../../tools/waffle_env.bash)는 ROS와 워크스페이스를 읽고 현재 터미널의 `WAFFLE_NAME`, `ROS_DOMAIN_ID`, Fast DDS 설정을 맞춥니다. 모의 실습 전용 통신 범위도 해제합니다. `rmf`를 선택하면 기체 이름을 해제하고 관제 도메인 29와 RMF 환경을 불러옵니다. 스크립트 자체는 모터를 구동하지 않습니다.
+[waffle_env.bash](../../tools/waffle_env.bash)는 ROS와 워크스페이스를 읽고 현재 터미널의 `WAFFLE_NAME`, `ROS_DOMAIN_ID`, Fast DDS 설정을 맞춥니다. 모의 실습 전용 통신 범위도 해제합니다. `rmf`를 선택하면 기체 이름을 해제하고 관제 도메인 33과 RMF 환경을 불러옵니다. 스크립트 자체는 모터를 구동하지 않습니다.
 
 **Pi에 번호 저장하기 (선택)** · Pi 1의 `~/.bashrc`에 아래 한 줄을 넣습니다. 이미 같은 변수가 있으면 그 줄을 고칩니다. Pi 2~4는 각각 `waffle2`, `waffle3`, `waffle4`로 바꿉니다. 여러 대를 띄우는 관제 PC에는 한 기체 이름을 고정하지 않습니다.
 
@@ -118,7 +118,7 @@ cp -n config/graph.yaml lab.site.yaml
 
 현장 설정이 끝나면 [실물 튜닝 순서](PRACTICE.md#8-2-실물-튜닝-순서)에서 차체 크기, 속도와 도착 기준을 확인합니다.
 
-관제 PC에서 **RMF용 터미널 A, B, C마다** 아래를 실행합니다. 로봇의 51~54와 구분합니다. 모의 실습 프로세스는 먼저 종료합니다.
+관제 PC에서 **RMF용 터미널 A, B, C마다** 아래를 실행합니다. 로봇의 67~70과 구분합니다. 모의 실습 프로세스는 먼저 종료합니다.
 
 ```bash
 cd ~/waffle_mpx/src/lessons/19-open-rmf
@@ -168,7 +168,7 @@ python3 fleet.py --mode nav2 --names waffle1 waffle2 waffle3 waffle4 --graph lab
 python3 task.py cross 4
 ```
 
-**3호기와 4호기만 사용할 경우** · `--names waffle3 waffle4`는 53번과 54번 도메인, home3과 home4를 사용합니다. `cross 2`와 `home 2`는 항상 1, 2호기를 지시합니다. 일부 기체만 선택했다면 실제 이름을 지정해 `python3 task.py patrol goal3 --robot waffle3`처럼 한 대씩 요청합니다. 기존 수동 도메인 방식인 `--robots N --domains ...`는 기체 이름 검사 기능이 없고 `--names`와 함께 쓸 수 없습니다.
+**3호기와 4호기만 사용할 경우** · `--names waffle3 waffle4`는 69번과 70번 도메인, home3과 home4를 사용합니다. `cross 2`와 `home 2`는 항상 1, 2호기를 지시합니다. 일부 기체만 선택했다면 실제 이름을 지정해 `python3 task.py patrol goal3 --robot waffle3`처럼 한 대씩 요청합니다. 기존 수동 도메인 방식인 `--robots N --domains ...`는 기체 이름 검사 기능이 없고 `--names`와 함께 쓸 수 없습니다.
 
 ## 5. 취소·종료·복구
 

@@ -263,7 +263,7 @@ source src/tools/lyrical_env.bash
 cd src/lessons/19-open-rmf
 ```
 
-위 터미널에서 PC는 `bash check_setup.bash nav2`, Pi는 `bash check_setup.bash pi`를 실행한 다음 [실물 연결과 지도 보정](NAV2.md)으로 이동합니다. 관제용 도메인은 29, 각 Pi와 해당 Nav2는 51~54 예시를 사용합니다. 실제 주행 전에는 1대부터 위치와 연결을 확인합니다. 한국어 버튼 화면은 시뮬레이션 전용입니다.
+위 터미널에서 PC는 `bash check_setup.bash nav2`, Pi는 `bash check_setup.bash pi`를 실행한 다음 [실물 연결과 지도 보정](NAV2.md)으로 이동합니다. 관제용 도메인은 33, 각 Pi와 해당 Nav2는 67~70 예시를 사용합니다. 실제 주행 전에는 1대부터 위치와 연결을 확인합니다. 한국어 버튼 화면은 시뮬레이션 전용입니다.
 
 ## 8. 설치 문제 해결
 

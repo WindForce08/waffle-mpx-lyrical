@@ -72,7 +72,9 @@ def options():
         if args.drop_once and args.drop_once not in args.names:
             parser.error('--drop-once must identify an active robot')
     else:
-        args.domains = args.domains or list(range(51, 51+args.robots))
+        if not args.domains:
+            from waffle_identity import DOMAINS
+            args.domains = [DOMAINS[name] for name in args.names]
         rmf_domain = int(os.environ.get('ROS_DOMAIN_ID', '0'))
         # set은 중복을 하나로 줄입니다. 대수와 개수가 다르거나 관제 도메인이 섞여 있으면 시작하지 않습니다.
         if (len(args.domains) != args.robots or len(set(args.domains)) != args.robots
