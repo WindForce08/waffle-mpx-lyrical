@@ -268,7 +268,7 @@ python3 view.py
 
 | 관찰한 현상 | 먼저 확인할 항목 | 확인 방법 |
 |---|---|---|
-| 지도와 위치가 어긋남 | `map → base_link`, AMCL 초기 자세, 시계 | 정지한 차체의 스캔과 벽이 일치하는지 확인하고 RViz에서 초기 자세를 다시 맞춤 |
+| 지도와 위치가 어긋남 | `map → base_link`, AMCL 초기 자세, 시계 | 정지한 차체의 스캔과 벽이 일치하는지 확인하고 RViz에서 초기 자세를 다시 맞춤. 로봇 도메인 터미널에서 `python3 ~/waffle_mpx/src/tools/amcl_refit.py`로 일치율을 읽고, 낮으면 `--publish`를 붙여 다시 맞춤 |
 | 좁은 길을 통과하지 못함 | 앞뒤 돌출부를 포함한 local/global `footprint`, 양쪽 `inflation_radius` 0.70m | 실제 점유 영역과 경로 여유를 확인. 통행을 강제하려고 차체 크기를 축소하거나 충돌 감시를 끄지 않음 |
 | 이동이 지나치게 빠르거나 불안정함 | MPPI `FollowPath.vx_max` 0.26m/s, `wz_max` 1.0rad/s, 속도 평활기 `max_velocity` [0.26, 0, 1.0], 하드웨어 상한 | 한 대에서 현장 허용 속도와 정지 거리를 확인. RMF 설정만 바꾸면 실제 속도 제한을 보장할 수 없음 |
 | 도착 처리가 이르거나 제자리 회전이 반복됨 | `general_goal_checker.xy_goal_tolerance` 0.25m, `yaw_goal_tolerance` 0.25rad | 위치 오차와 방향 오차를 분리 기록하고, 목표 성공 시 차체가 C에서 완전히 벗어났는지 확인 |
