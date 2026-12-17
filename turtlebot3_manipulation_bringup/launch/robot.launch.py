@@ -56,6 +56,9 @@ def start(context):
     }).toxml()
     clock = {'use_sim_time': simulated}
     config = str(config_dir / 'hardware_controller_manager.yaml')
+    param_files = ['--param-file', config]
+    if mode == 'hardware':  # real-robot odometry calibration, applied after the shared values
+        param_files += ['--param-file', str(config_dir / 'hardware_odometry.yaml')]
     controllers = ['joint_state_broadcaster', 'diff_drive_controller', 'arm_controller', 'gripper_controller']
     nodes = [
         # *setup을 펼쳐 ROS 노드보다 먼저 실행합니다. 아래 노드 이름은 RMF가 실물 기체를 대조할 때 사용합니다.
@@ -78,7 +81,7 @@ def start(context):
         ])
     # 제어기를 시작하고 속도 명령과 오도메트리 토픽을 같은 도메인의 Nav2가 사용하는 이름에 연결합니다.
     nodes.append(Node(package='controller_manager', executable='spawner',
-                      arguments=[*controllers, '--param-file', config, '--activate-as-group', '--switch-timeout', '120',
+                      arguments=[*controllers, *param_files, '--activate-as-group', '--switch-timeout', '120',
                                  '--service-call-timeout', '30',
                                  '--controller-ros-args',
                                  '-r /diff_drive_controller/cmd_vel:=/cmd_vel -r /diff_drive_controller/odom:=/odom -r /imu_broadcaster/imu:=/imu']))

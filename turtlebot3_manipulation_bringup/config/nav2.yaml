@@ -26,14 +26,18 @@ amcl:
     recovery_alpha_slow: 0.0
     random_seed: -1
     resample_interval: 1
-    robot_model_type: "nav2_amcl::DifferentialMotionModel"
+    # Omni, not Differential: Differential treats a step under ~1 cm as "straight ahead", so slow reversing
+    # moved the particles forward and AMCL followed only 40-60 % of the motion on this robot (LogiCat, 2026-12-10).
+    robot_model_type: "nav2_amcl::OmniMotionModel"
     save_pose_rate: 0.5
     sigma_hit: 0.2
     tf_broadcast: true
     transform_tolerance: 1.0
     introspection_mode: "disabled"
-    update_min_a: 0.2
-    update_min_d: 0.25
+    # Update every 0.1 rad / 5 cm (was 0.2 / 0.25). The rooms are ~1.5 m wide, so 25 cm gave only a few scan
+    # corrections per goal and the heading drifted ~40 deg after 6-8 goals on 2026-12-17.
+    update_min_a: 0.1
+    update_min_d: 0.05
     z_hit: 0.5
     z_max: 0.05
     z_rand: 0.5
@@ -150,7 +154,7 @@ controller_server:
       vx_max: 0.26
       vx_min: -0.20
       vy_max: 0.5
-      wz_max: 1.9
+      wz_max: 1.0  # was 1.9; the robot turns at most ~1.5 rad/s, and fast turns slip and smear the 10 Hz scan
       iteration_count: 1
       temperature: 0.3
       gamma: 0.015
@@ -500,8 +504,8 @@ velocity_smoother:
     smoothing_frequency: 20.0
     scale_velocities: false
     feedback: "OPEN_LOOP"
-    max_velocity: [0.26, 0.0, 1.82]
-    min_velocity: [-0.20, 0.0, -1.82]
+    max_velocity: [0.26, 0.0, 1.0]  # angular was 1.82; matches FollowPath.wz_max
+    min_velocity: [-0.20, 0.0, -1.0]
     max_accel: [3.0, 0.0, 3.5]
     max_decel: [-3.0, 0.0, -3.5]
     odom_topic: "odom"
