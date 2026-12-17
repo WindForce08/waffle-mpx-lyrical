@@ -14,7 +14,7 @@ amcl:
     lambda_short: 0.1
     laser_likelihood_max_dist: 2.0
     laser_max_range: 100.0
-    laser_min_range: -1.0
+    laser_min_range: 0.12  # LDS-03 reports the arm base ~7 cm behind it; ignore hits inside the robot
     laser_model_type: "likelihood_field"
     max_beams: 60
     max_particles: 2000
@@ -49,7 +49,7 @@ bt_navigator:
     filter_duration: 0.3
     default_server_timeout: 20
     default_cancel_timeout: 50
-    wait_for_service_timeout: 1000
+    wait_for_service_timeout: 5000
     introspection_mode: "disabled"
     navigators: ["navigate_to_pose", "navigate_through_poses"]
     navigate_to_pose:
@@ -291,7 +291,7 @@ local_costmap:
           raytrace_max_range: 3.0
           raytrace_min_range: 0.0
           obstacle_max_range: 2.5
-          obstacle_min_range: 0.0
+          obstacle_min_range: 0.12  # LDS-03 reports the arm base ~7 cm behind it; ignore hits inside the robot
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: true
@@ -340,7 +340,7 @@ global_costmap:
           raytrace_max_range: 3.0
           raytrace_min_range: 0.0
           obstacle_max_range: 2.5
-          obstacle_min_range: 0.0
+          obstacle_min_range: 0.12  # LDS-03 reports the arm base ~7 cm behind it; ignore hits inside the robot
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: true
@@ -540,6 +540,15 @@ collision_monitor:
       min_height: 0.15
       max_height: 2.0
       enabled: true
+      exclusion_zones: ["robot_body"]  # mask the robot's own arm base seen by the LDS-03
+    robot_body:
+      enabled: true
+      type: "polygon"
+      frame_id: "base_link"
+      points: "[[-0.205, -0.16], [0.125, -0.16], [0.125, 0.16], [-0.205, 0.16]]"  # same as the costmap footprint
+      min_height: -1.0
+      max_height: 1.0
+      visualize: false
 
 docking_server:
   ros__parameters:
