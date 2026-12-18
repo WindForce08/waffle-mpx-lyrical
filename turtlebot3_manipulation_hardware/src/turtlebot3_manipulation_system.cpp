@@ -239,6 +239,8 @@ hardware_interface::CallbackReturn TurtleBot3ManipulationSystemHardware::on_acti
 
   if (!startup_pose_.empty()) {
     move_arm_to_startup_pose();
+    // The move changed dxl_joint_commands_; re-seed so write() holds the pose it reached.
+    push_commands();
   }
 
   RCLCPP_INFO(logger, "System starting");

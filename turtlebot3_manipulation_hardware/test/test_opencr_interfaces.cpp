@@ -20,6 +20,8 @@ namespace
 {
 std::array<uint8_t, CONTROL_TABLE_SIZE> registers{};
 const auto & table = opencr_control_table;
+// When true, the fake arm reaches every goal at once, so the startup move can finish.
+bool arm_follows_goal = false;
 
 template<typename T>
 void put(std::size_t address, T value)
@@ -108,6 +110,14 @@ bool DynamixelSDKWrapper::write(const uint16_t & address, const uint16_t & n, ui
 {
   if (address + n > CONTROL_TABLE_SIZE) {return false;}
   std::memcpy(registers.data() + address, data, n);
+  // Joints 1-4 and the gripper: five 4-byte goal positions, copied to the present positions.
+  const std::size_t goals = table.goal_position_joint_1.address;
+  const std::size_t bytes = 5 * sizeof(int32_t);
+  if (arm_follows_goal && address < goals + bytes && address + n > goals) {
+    std::memcpy(
+      registers.data() + table.present_position_joint_1.address,
+      registers.data() + goals, bytes);
+  }
   return true;
 }
 
@@ -172,6 +182,44 @@ TEST_F(OpenCRTest, holds_pose_then_forwards_wheel_arm_and_gripper_commands)
   EXPECT_NEAR(goal(table.goal_position_gripper.address), 1792, 1);
   ASSERT_EQ(hw.on_deactivate(state), CallbackReturn::SUCCESS);
   EXPECT_EQ(goal(table.cmd_velocity_linear_x.address), 0);
+}
+
+TEST_F(OpenCRTest, first_write_keeps_the_startup_pose)
+{
+  using hardware_interface::CallbackReturn;
+  using hardware_interface::return_type;
+  registers.fill(0);
+  registers[table.connect_manipulator.address] = registers[table.connect_wheels.address] = 1;
+  // A sagged arm: joint2-4 hang away from the startup pose 0.0 -1.0 0.7 0.3.
+  const std::array<int32_t, 5> sagged = {2048, 1400, 2900, 2600, 2048};
+  for (std::size_t i = 0; i < sagged.size(); ++i) {
+    put(table.present_position_joint_1.address + i * sizeof(int32_t), sagged[i]);
+  }
+  arm_follows_goal = true;
+
+  auto params = robot();
+  params.hardware_info.hardware_parameters["startup_pose"] = "0.0 -1.0 0.7 0.3";
+  TurtleBot3ManipulationSystemHardware hw;
+  ASSERT_EQ(hw.init(params), CallbackReturn::SUCCESS);
+  ASSERT_EQ(hw.on_export_state_interfaces().size(), 30u);
+  ASSERT_EQ(hw.on_export_command_interfaces().size(), 7u);
+  const rclcpp_lifecycle::State state;
+  ASSERT_EQ(hw.on_configure(state), CallbackReturn::SUCCESS);
+  ASSERT_EQ(hw.on_activate(state), CallbackReturn::SUCCESS);
+  const rclcpp::Time now(0);
+  const auto period = rclcpp::Duration::from_seconds(0.02);
+  ASSERT_EQ(hw.read(now, period), return_type::OK);
+  // Before any controller runs, the first write must hold the startup pose, not the sag.
+  ASSERT_EQ(hw.write(now, period), return_type::OK);
+  const std::array<double, 4> pose = {0.0, -1.0, 0.7, 0.3};
+  for (std::size_t i = 0; i < pose.size(); ++i) {
+    EXPECT_NEAR(hw.get_command("joint" + std::to_string(i + 1) + "/position"), pose[i], 0.01);
+    EXPECT_NEAR(
+      goal(table.goal_position_joint_1.address + i * sizeof(int32_t)),
+      2048 + pose[i] * 2048 / M_PI, 2);
+  }
+  ASSERT_EQ(hw.on_deactivate(state), CallbackReturn::SUCCESS);
+  arm_follows_goal = false;
 }
 }  // namespace turtlebot3_manipulation_hardware
 }  // namespace robotis
